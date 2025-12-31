@@ -36,23 +36,39 @@ The `docker-compose.yml` defines the following services:
 - **celery** - Celery worker for background tasks
 - **client** - React frontend (builds from ../pokemon-tcg-client)
 
-## Common Commands
+## Development Workflows
 
-### Starting the Stack
+### Recommended: Local Development (Infrastructure Only)
+
+By default, `docker-compose up` runs ONLY infrastructure services (PostgreSQL, Redis, Keycloak). The API and Client are meant to run locally for faster development.
 
 ```bash
-# First time setup
-cp .env.example .env
-docker-compose up --build
-
-# Subsequent starts
-docker-compose up
-
-# Start in background
+# Start infrastructure
 docker-compose up -d
 
 # View logs
-docker-compose logs -f [service-name]
+docker-compose logs -f
+
+# Stop infrastructure
+docker-compose down
+```
+
+Then run API and Client locally (see their respective repos).
+
+### Alternative: Full Docker Stack
+
+Use the `fullstack` profile to run everything in Docker:
+
+```bash
+# Start all services including API and Client
+docker-compose --profile fullstack up -d
+
+# View specific service logs
+docker-compose logs -f api
+docker-compose logs -f client
+
+# Stop all services
+docker-compose down
 ```
 
 ### Database Operations
@@ -99,10 +115,20 @@ docker-compose exec client npm test
 
 ## Development Workflow
 
+### Local Development (Recommended)
+
+1. Infrastructure runs in Docker (postgres, redis, keycloak)
+2. API runs locally via `python manage.py runserver`
+3. Client runs locally via `npm run dev`
+4. Code changes reload instantly (native hot-reload)
+5. Database migrations: `python manage.py migrate` (in API directory)
+
+### Full Docker Development
+
 1. Code changes in `pokemon-tcg-api` or `pokemon-tcg-client` automatically reload via volume mounts
-2. Database schema changes require running migrations via `docker-compose exec api python manage.py migrate`
-3. New Python dependencies require rebuilding the API service: `docker-compose up -d --build api`
-4. New npm packages require rebuilding the client service: `docker-compose up -d --build client`
+2. Database schema changes: `docker-compose exec api python manage.py migrate`
+3. New Python dependencies require rebuild: `docker-compose --profile fullstack up -d --build api`
+4. New npm packages require rebuild: `docker-compose --profile fullstack up -d --build client`
 
 ## Environment Variables
 

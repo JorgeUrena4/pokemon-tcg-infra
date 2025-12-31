@@ -4,11 +4,13 @@ Infrastructure orchestration for the Pokemon TCG inventory management system.
 
 ## Architecture
 
-This repository contains Docker Compose configuration for running the entire Pokemon TCG stack locally:
+This repository contains Docker Compose configuration for running infrastructure services:
 
 - **PostgreSQL** - Shared database for Django and Keycloak
 - **Redis** - Cache and Celery message broker
 - **Keycloak** - Authentication and authorization service
+
+Optional (via Docker profiles):
 - **Django API** - Backend REST API (from pokemon-tcg-api repo)
 - **Celery** - Background task workers
 - **React Client** - Frontend application (from pokemon-tcg-client repo)
@@ -18,9 +20,13 @@ This repository contains Docker Compose configuration for running the entire Pok
 - Docker & Docker Compose
 - Git
 
-## Setup
+For local development:
+- Python 3.12+
+- Node.js 20+
 
-1. Clone all repositories into the same parent directory:
+## Directory Structure
+
+Clone all repositories into the same parent directory:
 
 ```bash
 cd /path/to/workspace
@@ -29,7 +35,7 @@ git clone <pokemon-tcg-api-url>
 git clone <pokemon-tcg-client-url>
 ```
 
-Expected directory structure:
+Expected structure:
 ```
 workspace/
 ├── pokemon-tcg-infra/
@@ -37,61 +43,150 @@ workspace/
 └── pokemon-tcg-client/
 ```
 
-2. Configure environment:
+## Development Workflows
+
+### Option 1: Local Development (Recommended)
+
+Run infrastructure in Docker, API and Client locally for fastest development.
+
+**Quick Start (Windows):**
+```bash
+cd pokemon-tcg-infra
+scripts\setup-local-dev.bat
+```
+
+**Quick Start (Mac/Linux):**
+```bash
+cd pokemon-tcg-infra
+chmod +x scripts/setup-local-dev.sh
+./scripts/setup-local-dev.sh
+```
+
+**Manual Setup:**
+
+1. Start infrastructure:
+```bash
+cd pokemon-tcg-infra
+cp .env.example .env
+docker-compose up -d
+```
+
+2. Setup and run API:
+```bash
+cd ../pokemon-tcg-api
+python -m venv venv
+source venv/bin/activate  # Windows: venv\Scripts\activate
+pip install -r requirements.txt
+cp .env.example .env
+python manage.py migrate
+python manage.py createsuperuser
+python manage.py runserver
+```
+
+3. Setup and run Client:
+```bash
+cd ../pokemon-tcg-client
+npm install
+cp .env.example .env
+npm run dev
+```
+
+**Benefits:**
+- ⚡ Fastest development experience
+- 🐛 Native IDE debugging
+- 📦 Instant dependency installation
+- 🔄 Hot module reloading
+
+### Option 2: Full Docker Stack
+
+Run everything in Docker (useful for testing full integration).
 
 ```bash
 cd pokemon-tcg-infra
 cp .env.example .env
-# Edit .env with your settings
+docker-compose --profile fullstack up --build
 ```
 
-3. Start all services:
+**Benefits:**
+- 🔒 Consistent environment
+- 📦 No local Python/Node required
+- 🚀 One command to start everything
 
-```bash
-docker-compose up --build
-```
+**Note:** Still has hot-reloading via volume mounts, but slightly slower than native.
 
 ## Access Services
 
-- **Frontend**: http://localhost:3000
-- **API**: http://localhost:8000
+### Local Development Mode
+- **Frontend**: http://localhost:3000 (npm run dev)
+- **API**: http://localhost:8000 (python manage.py runserver)
 - **API Docs**: http://localhost:8000/api/docs/
-- **Keycloak Admin**: http://localhost:8080
-  - Username: admin
-  - Password: admin (from .env)
+- **Keycloak**: http://localhost:8080 (admin/admin)
+- **PostgreSQL**: localhost:5432
+- **Redis**: localhost:6379
+
+### Full Docker Mode
+Same URLs, but all services run in containers.
 
 ## Common Commands
 
-```bash
-# Start all services
-docker-compose up
+### Infrastructure Only (Default)
 
-# Start in background
+```bash
+# Start infrastructure
 docker-compose up -d
 
-# Rebuild services
-docker-compose up --build
+# View logs
+docker-compose logs -f
 
-# Stop all services
+# Stop infrastructure
 docker-compose down
 
-# Stop and remove volumes
+# Reset everything (WARNING: deletes data)
 docker-compose down -v
-
-# View logs
-docker-compose logs -f [service-name]
-
-# Execute commands in containers
-docker-compose exec api python manage.py migrate
-docker-compose exec api python manage.py createsuperuser
 ```
 
-## Development Workflow
+### Full Stack (Docker)
 
-1. Make code changes in `pokemon-tcg-api` or `pokemon-tcg-client`
-2. Changes automatically reload (volume mounts)
-3. Run migrations: `docker-compose exec api python manage.py migrate`
-4. Run tests: `docker-compose exec api pytest`
+```bash
+# Start full stack
+docker-compose --profile fullstack up -d
+
+# View specific service logs
+docker-compose logs -f api
+docker-compose logs -f client
+
+# Run Django commands
+docker-compose exec api python manage.py migrate
+docker-compose exec api python manage.py createsuperuser
+
+# Run tests
+docker-compose exec api pytest
+docker-compose exec client npm test
+
+# Rebuild after dependency changes
+docker-compose --profile fullstack up -d --build api
+```
+
+### Local Development
+
+```bash
+# Infrastructure is already running via docker-compose
+# In separate terminals:
+
+# API
+cd pokemon-tcg-api
+source venv/bin/activate
+python manage.py runserver
+
+# Client
+cd pokemon-tcg-client
+npm run dev
+
+# Celery worker (if needed)
+cd pokemon-tcg-api
+source venv/bin/activate
+celery -A config worker -l info
+```
 
 ## Repository Links
 

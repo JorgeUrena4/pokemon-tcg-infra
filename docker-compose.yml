@@ -67,8 +67,9 @@ services:
       timeout: 10s
       retries: 5
 
-  # Django REST Framework API
+  # Django REST Framework API (optional - use profile to enable)
   api:
+    profiles: ["fullstack"]
     build:
       context: ../pokemon-tcg-api
       dockerfile: Dockerfile
@@ -95,8 +96,9 @@ services:
     networks:
       - pokemon-network
 
-  # Celery Worker (Background tasks)
+  # Celery Worker (optional - use profile to enable)
   celery:
+    profiles: ["fullstack"]
     build:
       context: ../pokemon-tcg-api
       dockerfile: Dockerfile
@@ -116,8 +118,9 @@ services:
     networks:
       - pokemon-network
 
-  # React Frontend
+  # React Frontend (optional - use profile to enable)
   client:
+    profiles: ["fullstack"]
     build:
       context: ../pokemon-tcg-client
       dockerfile: Dockerfile
